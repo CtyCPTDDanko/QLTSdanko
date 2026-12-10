@@ -93,3 +93,24 @@ describe('AssetLabelPrintModal', () => {
     expect(container.firstChild).toBeNull();
   });
 });
+
+describe('AssetLabelPrintModal - 60x40 dọc 2 hàng', () => {
+  it('groups labels two per 60x80mm sheet, stacked vertically', () => {
+    window.localStorage.setItem('assetLabelPrint.size', '60x40mm-2row');
+    const assets = [
+      { id: 'a', assetName: 'A', assetCode: 'C-A' },
+      { id: 'b', assetName: 'B', assetCode: 'C-B' },
+      { id: 'c', assetName: 'C', assetCode: 'C-C' },
+    ];
+    const { container } = render(
+      <AssetLabelPrintModal isOpen={true} onClose={() => {}} assets={assets} />
+    );
+
+    const sheets = container.querySelectorAll('#print-area .label-sheet-2row');
+    expect(sheets.length).toBe(2);
+    expect(sheets[0].querySelectorAll('.label-slot .asset-label').length).toBe(2);
+    expect(sheets[1].querySelectorAll('.label-slot .asset-label').length).toBe(1);
+    expect(screen.getByText(/In dọc 2 hàng/)).toBeInTheDocument();
+    window.localStorage.removeItem('assetLabelPrint.size');
+  });
+});
