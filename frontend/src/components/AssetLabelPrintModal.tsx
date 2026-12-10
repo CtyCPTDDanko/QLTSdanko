@@ -40,6 +40,12 @@ function cn(...inputs: ClassValue[]) {
 // gồm 2 tem đứng (rộng 40 mm x cao 60 mm) nằm cạnh nhau.
 export const LABEL_SIZE_PORTRAIT_2COL = '40x60mm-2col';
 const PORTRAIT_SHEET = { w: 80, h: 60 };
+const MAX_COPIES = 50;
+const clampCopies = (value: string | number) => {
+  const n = Math.floor(Number(value));
+  if (!Number.isFinite(n) || n < 1) return 1;
+  return Math.min(MAX_COPIES, n);
+};
 const LABEL_SIZE_STORAGE_KEY = 'assetLabelPrint.size';
 const LABEL_SIZES = ['61x40mm', LABEL_SIZE_PORTRAIT_2COL, '50x30mm', '60x40mm', '40x25mm', '30x20mm', 'A4'];
 
@@ -410,6 +416,20 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
   if (!isOpen) return null;
 
   const missingCodes = (assets || []).filter(a => !(a.asset_code || a.assetCode || a.code));
+
+  // Danh sách tem thực tế (mỗi tài sản lặp theo số bản), dùng cho tổng số và xem trước theo hàng.
+  const hasCode = (a: any) => {
+    const overridden = labelOverrides[a?.id] || {};
+    return String(overridden.assetCode || a?.asset_code || a?.assetCode || a?.code || '').trim().length > 0;
+  };
+  const printableCount = (assets || []).filter(hasCode).length;
+  const totalLabels = printableCount * config.copies;
+  const previewSlotPos = (assets || []).slice(0, previewIndex).filter(hasCode).length * config.copies;
+  const previewSheetStart = previewSlotPos - (previewSlotPos % 2);
+  const previewSheetPair = (assets || [])
+    .filter((a, i) => hasCode(a) || i === previewIndex)
+    .flatMap(a => Array.from({ length: config.copies }, () => a))
+    .slice(previewSheetStart, previewSheetStart + 2);
   const nonTaggableAssets = assets.filter(a => ['DISPOSED', 'LOST'].includes(a.status));
 
   const handleAction = async (type: 'PREVIEW' | 'PRINT' | 'DOWNLOAD') => {
@@ -793,6 +813,22 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
                     <option value="30x20mm">Khổ tem: 30 x 20 mm (Mini)</option>
                     <option value="A4">Khổ A4 (3 x 10 tem/trang)</option>
                   </select>
+                  <div className="flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl px-5 py-2.5 shadow-sm">
+                    <label htmlFor="label-copies" className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Số tem mỗi tài sản</label>
+                    <input
+                      id="label-copies"
+                      type="number"
+                      min={1}
+                      max={MAX_COPIES}
+                      className="w-20 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-black text-slate-700 text-center"
+                      value={config.copies}
+                      onChange={e => setConfig({ ...config, copies: clampCopies(e.target.value) })}
+                    />
+                  </div>
+                  <p className="text-[9px] font-bold text-slate-400 px-1 leading-relaxed">
+                    Tổng cộng {totalLabels} tem{config.size === LABEL_SIZE_PORTRAIT_2COL ? ` – ${Math.ceil(totalLabels / 2)} hàng (2 tem/hàng)` : ''}.
+                    Để "Bản sao" trong hộp thoại in của trình duyệt là 1.
+                  </p>
                 </div>
 
                 <div className="space-y-3">
@@ -924,7 +960,7 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
                         <div className="animate-in fade-in zoom-in duration-300">
                           {config.size === LABEL_SIZE_PORTRAIT_2COL ? (
                             <div data-testid="portrait-sheet-preview" className="shadow-lg rounded-md bg-white" style={{ zoom: 1.2 }}>
-                              {renderPortraitSheet(assets.slice(previewIndex - (previewIndex % 2), previewIndex - (previewIndex % 2) + 2))}
+                              {renderPortraitSheet(previewSheetPair)}
                             </div>
                           ) : renderLabel(assets[previewIndex])}
                         </div>
@@ -942,7 +978,7 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
                      </div>
                      {config.size === LABEL_SIZE_PORTRAIT_2COL && (
                        <div className="px-4 py-2 bg-primary-50 border border-primary-100 rounded-2xl text-[10px] font-bold text-primary-700 text-center">
-                         Tem dọc 2 tem/hàng: mỗi hàng 80 x 60 mm gồm 2 tem 40 x 60 mm — tem này ở hàng {Math.floor(previewIndex / 2) + 1}, bên {previewIndex % 2 === 0 ? 'trái' : 'phải'}
+                         Tem dọc 2 tem/hàng: mỗi hàng 80 x 60 mm gồm 2 tem 40 x 60 mm — tem đầu tiên của tài sản này ở hàng {Math.floor(previewSlotPos / 2) + 1}, bên {previewSlotPos % 2 === 0 ? 'trái' : 'phải'}
                        </div>
                      )}
 
