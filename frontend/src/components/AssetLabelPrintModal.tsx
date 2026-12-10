@@ -36,6 +36,30 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+// Cuộn tem 60 x 40 mm loại dọc 2 hàng: khổ giấy rộng 60 mm, mỗi lần nạp dài 80 mm
+// chứa 2 tem 60 x 40 mm xếp chồng theo chiều dọc.
+export const LABEL_SIZE_60X40_2ROW = '60x40mm-2row';
+const LABEL_SIZE_STORAGE_KEY = 'assetLabelPrint.size';
+const LABEL_SIZES = ['61x40mm', LABEL_SIZE_60X40_2ROW, '50x30mm', '60x40mm', '40x25mm', '30x20mm', 'A4'];
+
+const isTableLabelSize = (size: string) => size === '61x40mm' || size === LABEL_SIZE_60X40_2ROW;
+
+const getInitialLabelSize = () => {
+  try {
+    const saved = window.localStorage?.getItem(LABEL_SIZE_STORAGE_KEY);
+    if (saved && LABEL_SIZES.includes(saved)) return saved;
+  } catch {
+    // localStorage có thể bị chặn; dùng khổ mặc định.
+  }
+  return '61x40mm';
+};
+
+function chunkPairs<T>(items: T[]): T[][] {
+  const pairs: T[][] = [];
+  for (let i = 0; i < items.length; i += 2) pairs.push(items.slice(i, i + 2));
+  return pairs;
+}
+
 interface AssetLabelPrintModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -45,7 +69,7 @@ interface AssetLabelPrintModalProps {
 export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOpen, onClose, assets }) => {
   const [config, setConfig] = useState({
     codeType: 'QR' as 'QR' | 'BAR',
-    size: '61x40mm',
+    size: getInitialLabelSize(),
     template: 'FULL',
     copies: 1,
     fontSize: 'NORMAL',
@@ -82,6 +106,7 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
     switch (size) {
       case '61x40mm': return { w: '61mm', h: '40mm', pw: 61, ph: 40 };
       case '60x40mm': return { w: '60mm', h: '40mm', pw: 60, ph: 40 };
+      case LABEL_SIZE_60X40_2ROW: return { w: '60mm', h: '80mm', pw: 60, ph: 80 };
       case '40x25mm': return { w: '40mm', h: '25mm', pw: 40, ph: 25 };
       case '30x20mm': return { w: '30mm', h: '20mm', pw: 30, ph: 20 };
       case 'A4':      return { w: '210mm', h: '297mm', pw: 210, ph: 297 };
@@ -237,6 +262,37 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
     .asset-label.custom-61x40 .info-table td.col-value {
       font-weight: normal !important;
       text-align: left !important;
+    }
+    /* ---- 60x40mm loại dọc 2 hàng: mỗi trang 60x80mm chứa 2 tem xếp dọc ---- */
+    .label-sheet-2row {
+      width: 60mm;
+      height: 80mm;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+    }
+    .label-sheet-2row:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .label-sheet-2row .label-sheet-inner {
+      display: flex;
+      flex-direction: column;
+      width: 60mm;
+      height: 80mm;
+    }
+    .label-sheet-2row .label-slot {
+      width: 60mm;
+      height: 40mm;
+      padding: 1mm;
+      flex-shrink: 0;
+    }
+    .label-sheet-2row .asset-label.custom-61x40 {
+      width: 100% !important;
+      height: 100% !important;
+      margin: 0 !important;
+      page-break-after: auto !important;
+      break-after: auto !important;
     }
     /* ---- A4 grid layout ---- */
     .a4-grid {
@@ -408,7 +464,7 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
       const codeValue = String(displayAsset?.asset_code || displayAsset?.assetCode || displayAsset?.code || '');
       const hasValidCode = codeValue.trim().length > 0;
 
-      if (config.size === '61x40mm') {
+      if (isTableLabelSize(config.size)) {
         return (
           <div className="bg-white border border-slate-900 overflow-hidden flex flex-row items-stretch select-none mx-auto w-[286px] h-[194px] rounded-[15px] shadow-lg font-sans">
             <div className="w-[100px] border-r border-slate-900 flex items-center justify-center p-2 bg-white shrink-0">
@@ -544,6 +600,50 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
     );
   };
 
+  // Tem dạng bảng (QR bên trái + bảng thông tin) dùng cho khổ 61x40 và 60x40 dọc 2 hàng.
+  const renderTablePrintLabel = (asset: any) => {
+    const overridden = labelOverrides[asset.id] || {};
+    const displayAsset = { ...asset, ...overridden };
+    const cv = String(displayAsset?.assetCode || displayAsset?.asset_code || displayAsset?.code || '');
+    return (
+      <div className="asset-label custom-61x40">
+        <div className="label-left-col">
+          <QRCode value={cv} size={72} level="M" style={{ height: "auto", maxWidth: "100%", width: "100%" }} />
+        </div>
+        <div className="label-right-col">
+          <table className="info-table">
+            <tbody>
+              <tr>
+                <td className="col-label">Loại TS</td>
+                <td className="col-value">{displayAsset?.level3Name || '-'}</td>
+              </tr>
+              <tr>
+                <td className="col-label">Phân loại TS</td>
+                <td className="col-value">{displayAsset?.level4Name || '-'}</td>
+              </tr>
+              <tr>
+                <td className="col-label">Mã TS</td>
+                <td className="col-value">{cv}</td>
+              </tr>
+              <tr>
+                <td className="col-label">S/N TS</td>
+                <td className="col-value">{displayAsset?.serialNumber || displayAsset?.serial || '-'}</td>
+              </tr>
+              <tr>
+                <td className="col-label">Mô tả kỹ thuật</td>
+                <td className="col-value">{displayAsset?.assetName || '-'}</td>
+              </tr>
+              <tr>
+                <td className="col-label">Ngày mua</td>
+                <td className="col-value">{displayAsset?.purchaseDate ? new Date(displayAsset.purchaseDate).toLocaleDateString('vi-VN') : '-'}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <>
       <BaseModal isOpen={isOpen} onClose={onClose} size="wizard" noScroll>
@@ -621,9 +721,15 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
                   <select 
                     className="w-full bg-white border border-slate-200 rounded-2xl px-5 py-3.5 text-xs font-black text-slate-700 focus:ring-4 focus:ring-primary-50 focus:border-primary-500 transition-all shadow-sm"
                     value={config.size}
-                    onChange={(e) => setConfig({...config, size: e.target.value})}
+                    onChange={(e) => {
+                      const size = e.target.value;
+                      setConfig({...config, size});
+                      setPreviewMode('SINGLE');
+                      try { window.localStorage?.setItem(LABEL_SIZE_STORAGE_KEY, size); } catch { /* bỏ qua */ }
+                    }}
                   >
                     <option value="61x40mm">Khổ tem: 61 x 40 mm (Máy in tem - Table)</option>
+                    <option value={LABEL_SIZE_60X40_2ROW}>Khổ tem: 60 x 40 mm dọc 2 hàng (trang 60 x 80 mm)</option>
                     <option value="50x30mm">Khổ tem: 50 x 30 mm (Chuẩn)</option>
                     <option value="60x40mm">Khổ tem: 60 x 40 mm (Lớn)</option>
                     <option value="40x25mm">Khổ tem: 40 x 25 mm (Nhỏ)</option>
@@ -767,6 +873,11 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
                      <div className="px-6 py-2 bg-white border border-slate-100 rounded-full text-[10px] font-black text-slate-400 uppercase tracking-widest shadow-sm">
                        Tem {previewIndex + 1} / {assets.length}
                      </div>
+                     {config.size === LABEL_SIZE_60X40_2ROW && (
+                       <div className="px-4 py-2 bg-primary-50 border border-primary-100 rounded-2xl text-[10px] font-bold text-primary-700 text-center">
+                         In dọc 2 hàng: mỗi trang 60 x 80 mm gồm 2 tem 60 x 40 mm xếp chồng — tem này nằm ở trang {Math.floor(previewIndex / 2) + 1}, hàng {previewIndex % 2 === 0 ? 'trên' : 'dưới'}
+                       </div>
+                     )}
 
                      {/* INLINE EDIT FORM */}
                      <div className="w-full max-w-md bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-4">
@@ -890,56 +1001,39 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
                       })}
                   </div>
                 ) : (
-                  assets
-                    .filter(a => {
-                      const overridden = labelOverrides[a.id] || {};
-                      const codeValue = String(overridden.assetCode || a?.asset_code || a?.assetCode || a?.code || '');
-                      return codeValue.trim().length > 0;
-                    })
-                    .flatMap(a => Array.from({ length: config.copies }, (_, i) => ({ ...a, _copyIdx: i })))
-                    .map((asset: any, idx: number) => {
+                  (() => {
+                    const printList = assets
+                      .filter(a => {
+                        const overridden = labelOverrides[a.id] || {};
+                        const codeValue = String(overridden.assetCode || a?.asset_code || a?.assetCode || a?.code || '');
+                        return codeValue.trim().length > 0;
+                      })
+                      .flatMap(a => Array.from({ length: config.copies }, (_, i) => ({ ...a, _copyIdx: i })));
+
+                    if (config.size === LABEL_SIZE_60X40_2ROW) {
+                      return chunkPairs(printList).map((pair, pageIdx) => (
+                        <div key={`sheet-${pageIdx}`} className="label-sheet-2row">
+                          <div
+                            className="label-sheet-inner"
+                            style={{ transform: `translate(${config.advanced.marginLeft || 0}mm, ${config.advanced.marginTop || 0}mm)` }}
+                          >
+                            {pair.map((asset: any, slotIdx: number) => (
+                              <div key={`slot-${pageIdx}-${slotIdx}`} className="label-slot">
+                                {renderTablePrintLabel(asset)}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ));
+                    }
+
+                    return printList.map((asset: any, idx: number) => {
                       const overridden = labelOverrides[asset.id] || {};
                       const displayAsset = { ...asset, ...overridden };
                       const cv = String(displayAsset?.assetCode || displayAsset?.asset_code || displayAsset?.code || '');
 
                       if (config.size === '61x40mm') {
-                        return (
-                          <div key={`pls-${idx}`} className="asset-label custom-61x40">
-                            <div className="label-left-col">
-                              <QRCode value={cv} size={72} level="M" style={{ height: "auto", maxWidth: "100%", width: "100%" }} />
-                            </div>
-                            <div className="label-right-col">
-                              <table className="info-table">
-                                <tbody>
-                                  <tr>
-                                    <td className="col-label">Loại TS</td>
-                                    <td className="col-value">{displayAsset?.level3Name || '-'}</td>
-                                  </tr>
-                                  <tr>
-                                    <td className="col-label">Phân loại TS</td>
-                                    <td className="col-value">{displayAsset?.level4Name || '-'}</td>
-                                  </tr>
-                                  <tr>
-                                    <td className="col-label">Mã TS</td>
-                                    <td className="col-value">{cv}</td>
-                                  </tr>
-                                  <tr>
-                                    <td className="col-label">S/N TS</td>
-                                    <td className="col-value">{displayAsset?.serialNumber || displayAsset?.serial || '-'}</td>
-                                  </tr>
-                                  <tr>
-                                    <td className="col-label">Mô tả kỹ thuật</td>
-                                    <td className="col-value">{displayAsset?.assetName || '-'}</td>
-                                  </tr>
-                                  <tr>
-                                    <td className="col-label">Ngày mua</td>
-                                    <td className="col-value">{displayAsset?.purchaseDate ? new Date(displayAsset.purchaseDate).toLocaleDateString('vi-VN') : '-'}</td>
-                                  </tr>
-                                </tbody>
-                              </table>
-                            </div>
-                          </div>
-                        );
+                        return <React.Fragment key={`pls-${idx}`}>{renderTablePrintLabel(asset)}</React.Fragment>;
                       }
 
                       return (
@@ -985,7 +1079,8 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
                           )}
                         </div>
                       );
-                    })
+                    });
+                  })()
                 )}
               </div>
 
