@@ -34,11 +34,20 @@ dotenv.config();
 
 const app = express();
 
+// Thêm tên miền frontend khác mà không cần sửa code: đặt biến môi trường
+// CORS_ORIGINS (phân tách bằng dấu phẩy), ví dụ "https://a.vercel.app,https://b.com".
+const extraOrigins = (process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map(o => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
 const allowedOrigins = [
   'https://quanlytaisandanko.vercel.app',
   'https://qltsdanko.vercel.app',
+  'https://qltsdankogroup.vercel.app',
   'http://localhost:5173',
-  'http://localhost:3000'
+  'http://localhost:3000',
+  ...extraOrigins
 ];
 
 const corsOptions: cors.CorsOptions = {
