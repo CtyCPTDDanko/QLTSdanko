@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { AssetLabelPrintModal } from '../components/AssetLabelPrintModal';
 
@@ -112,6 +112,28 @@ describe('AssetLabelPrintModal - tem dọc 2 tem/hàng', () => {
     expect(sheets[1].querySelectorAll('.asset-label-portrait').length).toBe(1);
     expect(screen.getByTestId('portrait-sheet-preview')).toBeInTheDocument();
     expect(screen.getByText(/Tem dọc 2 tem\/hàng/)).toBeInTheDocument();
+    window.localStorage.removeItem('assetLabelPrint.size');
+  });
+});
+
+describe('AssetLabelPrintModal - số tem mỗi tài sản', () => {
+  it('fills the right-hand label with the second copy of the same asset', () => {
+    window.localStorage.setItem('assetLabelPrint.size', '40x60mm-2col');
+    const { container } = render(
+      <AssetLabelPrintModal isOpen={true} onClose={() => {}} assets={[{ id: 'a', assetName: 'A', assetCode: 'C-A' }]} />
+    );
+
+    let sheets = container.querySelectorAll('#print-area .label-sheet-portrait');
+    expect(sheets.length).toBe(1);
+    expect(sheets[0].querySelectorAll('.asset-label-portrait').length).toBe(1);
+
+    fireEvent.change(screen.getByLabelText('Số tem mỗi tài sản'), { target: { value: '2' } });
+
+    sheets = container.querySelectorAll('#print-area .label-sheet-portrait');
+    expect(sheets.length).toBe(1);
+    expect(sheets[0].querySelectorAll('.asset-label-portrait').length).toBe(2);
+    expect(screen.getByTestId('portrait-sheet-preview').querySelectorAll('.asset-label-portrait').length).toBe(2);
+    expect(screen.getByText(/Tổng cộng 2 tem – 1 hàng/)).toBeInTheDocument();
     window.localStorage.removeItem('assetLabelPrint.size');
   });
 });
