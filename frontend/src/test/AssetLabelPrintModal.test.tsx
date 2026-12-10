@@ -94,9 +94,9 @@ describe('AssetLabelPrintModal', () => {
   });
 });
 
-describe('AssetLabelPrintModal - 60x40 dọc 2 hàng', () => {
-  it('groups labels two per 60x80mm sheet, stacked vertically', () => {
-    window.localStorage.setItem('assetLabelPrint.size', '60x40mm-2row');
+describe('AssetLabelPrintModal - tem dọc 2 tem/hàng', () => {
+  it('places two portrait labels side by side on each 80x60mm row', () => {
+    window.localStorage.setItem('assetLabelPrint.size', '40x60mm-2col');
     const assets = [
       { id: 'a', assetName: 'A', assetCode: 'C-A' },
       { id: 'b', assetName: 'B', assetCode: 'C-B' },
@@ -106,11 +106,12 @@ describe('AssetLabelPrintModal - 60x40 dọc 2 hàng', () => {
       <AssetLabelPrintModal isOpen={true} onClose={() => {}} assets={assets} />
     );
 
-    const sheets = container.querySelectorAll('#print-area .label-sheet-2row');
+    const sheets = container.querySelectorAll('#print-area .label-sheet-portrait');
     expect(sheets.length).toBe(2);
-    expect(sheets[0].querySelectorAll('.label-slot .asset-label').length).toBe(2);
-    expect(sheets[1].querySelectorAll('.label-slot .asset-label').length).toBe(1);
-    expect(screen.getByText(/In dọc 2 hàng/)).toBeInTheDocument();
+    expect(sheets[0].querySelectorAll('.asset-label-portrait').length).toBe(2);
+    expect(sheets[1].querySelectorAll('.asset-label-portrait').length).toBe(1);
+    expect(screen.getByTestId('portrait-sheet-preview')).toBeInTheDocument();
+    expect(screen.getByText(/Tem dọc 2 tem\/hàng/)).toBeInTheDocument();
     window.localStorage.removeItem('assetLabelPrint.size');
   });
 });
