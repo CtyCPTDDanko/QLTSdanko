@@ -36,13 +36,13 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-// Cuộn tem 60 x 40 mm loại dọc 2 hàng: khổ giấy rộng 60 mm, mỗi lần nạp dài 80 mm
-// chứa 2 tem 60 x 40 mm xếp chồng theo chiều dọc.
-export const LABEL_SIZE_60X40_2ROW = '60x40mm-2row';
+// Cuộn tem 60 x 40 mm loại dọc, 2 tem/hàng: cuộn rộng 80 mm, mỗi hàng dài 60 mm,
+// gồm 2 tem đứng (rộng 40 mm x cao 60 mm) nằm cạnh nhau.
+export const LABEL_SIZE_PORTRAIT_2COL = '40x60mm-2col';
+const PORTRAIT_SHEET = { w: 80, h: 60 };
 const LABEL_SIZE_STORAGE_KEY = 'assetLabelPrint.size';
-const LABEL_SIZES = ['61x40mm', LABEL_SIZE_60X40_2ROW, '50x30mm', '60x40mm', '40x25mm', '30x20mm', 'A4'];
+const LABEL_SIZES = ['61x40mm', LABEL_SIZE_PORTRAIT_2COL, '50x30mm', '60x40mm', '40x25mm', '30x20mm', 'A4'];
 
-const isTableLabelSize = (size: string) => size === '61x40mm' || size === LABEL_SIZE_60X40_2ROW;
 
 const getInitialLabelSize = () => {
   try {
@@ -106,7 +106,7 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
     switch (size) {
       case '61x40mm': return { w: '61mm', h: '40mm', pw: 61, ph: 40 };
       case '60x40mm': return { w: '60mm', h: '40mm', pw: 60, ph: 40 };
-      case LABEL_SIZE_60X40_2ROW: return { w: '60mm', h: '80mm', pw: 60, ph: 80 };
+      case LABEL_SIZE_PORTRAIT_2COL: return { w: `${PORTRAIT_SHEET.w}mm`, h: `${PORTRAIT_SHEET.h}mm`, pw: PORTRAIT_SHEET.w, ph: PORTRAIT_SHEET.h };
       case '40x25mm': return { w: '40mm', h: '25mm', pw: 40, ph: 25 };
       case '30x20mm': return { w: '30mm', h: '20mm', pw: 30, ph: 20 };
       case 'A4':      return { w: '210mm', h: '297mm', pw: 210, ph: 297 };
@@ -263,36 +263,14 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
       font-weight: normal !important;
       text-align: left !important;
     }
-    /* ---- 60x40mm loại dọc 2 hàng: mỗi trang 60x80mm chứa 2 tem xếp dọc ---- */
-    .label-sheet-2row {
-      width: 60mm;
-      height: 80mm;
-      overflow: hidden;
+    /* ---- Tem dọc 2 tem/hàng: mỗi trang 80x60mm (kiểu dáng nằm trong style inline) ---- */
+    .label-sheet-portrait {
       page-break-after: always;
       break-after: page;
     }
-    .label-sheet-2row:last-child {
+    .label-sheet-portrait:last-child {
       page-break-after: auto;
       break-after: auto;
-    }
-    .label-sheet-2row .label-sheet-inner {
-      display: flex;
-      flex-direction: column;
-      width: 60mm;
-      height: 80mm;
-    }
-    .label-sheet-2row .label-slot {
-      width: 60mm;
-      height: 40mm;
-      padding: 1mm;
-      flex-shrink: 0;
-    }
-    .label-sheet-2row .asset-label.custom-61x40 {
-      width: 100% !important;
-      height: 100% !important;
-      margin: 0 !important;
-      page-break-after: auto !important;
-      break-after: auto !important;
     }
     /* ---- A4 grid layout ---- */
     .a4-grid {
@@ -464,7 +442,7 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
       const codeValue = String(displayAsset?.asset_code || displayAsset?.assetCode || displayAsset?.code || '');
       const hasValidCode = codeValue.trim().length > 0;
 
-      if (isTableLabelSize(config.size)) {
+      if (config.size === '61x40mm') {
         return (
           <div className="bg-white border border-slate-900 overflow-hidden flex flex-row items-stretch select-none mx-auto w-[286px] h-[194px] rounded-[15px] shadow-lg font-sans">
             <div className="w-[100px] border-r border-slate-900 flex items-center justify-center p-2 bg-white shrink-0">
@@ -600,7 +578,86 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
     );
   };
 
-  // Tem dạng bảng (QR bên trái + bảng thông tin) dùng cho khổ 61x40 và 60x40 dọc 2 hàng.
+  // ---- Tem dọc 40 x 60 mm: QR ở trên, bảng thông tin ở dưới. ----
+  // Dùng style inline theo mm để bản xem trước và bản in giống hệt nhau.
+  const renderPortraitLabel = (asset: any) => {
+    const overridden = labelOverrides[asset.id] || {};
+    const displayAsset = { ...asset, ...overridden };
+    const cv = String(displayAsset?.assetCode || displayAsset?.asset_code || displayAsset?.code || '');
+    const line = '0.25mm solid #000';
+    const labelCell: React.CSSProperties = {
+      width: '13mm', borderRight: line, padding: '0 0.8mm', fontSize: '5pt', fontWeight: 700,
+      lineHeight: 1.1, verticalAlign: 'middle', textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden',
+    };
+    const valueCell: React.CSSProperties = {
+      padding: '0 0.8mm', fontSize: '5pt', fontWeight: 400, lineHeight: 1.1,
+      verticalAlign: 'middle', textAlign: 'left', wordBreak: 'break-word', overflow: 'hidden',
+    };
+    const clamp = (lines: number): React.CSSProperties => ({
+      display: '-webkit-box', WebkitLineClamp: lines, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+    });
+    const rows: Array<[string, string, number]> = [
+      ['Loại TS', displayAsset?.level3Name || '-', 2],
+      ['Phân loại TS', displayAsset?.level4Name || '-', 2],
+      ['Mã TS', cv || '-', 2],
+      ['S/N TS', displayAsset?.serialNumber || displayAsset?.serial || '-', 1],
+      ['Mô tả kỹ thuật', displayAsset?.assetName || '-', 4],
+      ['Ngày mua', displayAsset?.purchaseDate ? new Date(displayAsset.purchaseDate).toLocaleDateString('vi-VN') : '-', 1],
+    ];
+    return (
+      <div
+        className="asset-label-portrait"
+        style={{
+          boxSizing: 'border-box', width: '100%', height: '100%', border: line, borderRadius: '2.5mm',
+          overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#fff', color: '#000',
+          fontFamily: 'Arial, Helvetica, sans-serif',
+        }}
+      >
+        <div style={{ height: '21mm', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: line }}>
+          <div style={{ width: '18mm', height: '18mm' }}>
+            {cv ? <QRCode value={cv} size={72} level="M" style={{ height: '100%', width: '100%', display: 'block' }} /> : null}
+          </div>
+        </div>
+        <table style={{ flex: 1, width: '100%', height: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+          <tbody>
+            {rows.map(([label, value, lines], i) => (
+              <tr key={label} style={{ borderBottom: i === rows.length - 1 ? 'none' : line, height: label === 'Mô tả kỹ thuật' ? '9mm' : undefined }}>
+                <td style={labelCell}>{label}</td>
+                <td style={valueCell}><div style={clamp(lines)}>{value}</div></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
+  // Một hàng của cuộn tem: 80 x 60 mm, 2 tem dọc nằm cạnh nhau.
+  const renderPortraitSheet = (pair: any[]) => {
+    const gap = Math.max(0, Number(config.advanced.spacingX) || 0);
+    return (
+      <div style={{ width: `${PORTRAIT_SHEET.w}mm`, height: `${PORTRAIT_SHEET.h}mm`, overflow: 'hidden', background: '#fff' }}>
+        <div
+          style={{
+            display: 'flex', flexDirection: 'row', columnGap: `${gap}mm`,
+            width: `${PORTRAIT_SHEET.w}mm`, height: `${PORTRAIT_SHEET.h}mm`,
+            transform: `translate(${Number(config.advanced.marginLeft) || 0}mm, ${Number(config.advanced.marginTop) || 0}mm)`,
+          }}
+        >
+          {[0, 1].map(slot => (
+            <div
+              key={slot}
+              style={{ boxSizing: 'border-box', width: `calc((${PORTRAIT_SHEET.w}mm - ${gap}mm) / 2)`, height: `${PORTRAIT_SHEET.h}mm`, padding: '1mm', flexShrink: 0 }}
+            >
+              {pair[slot] ? renderPortraitLabel(pair[slot]) : null}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  // Tem dạng bảng ngang (QR bên trái + bảng thông tin) cho khổ 61x40.
   const renderTablePrintLabel = (asset: any) => {
     const overridden = labelOverrides[asset.id] || {};
     const displayAsset = { ...asset, ...overridden };
@@ -729,7 +786,7 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
                     }}
                   >
                     <option value="61x40mm">Khổ tem: 61 x 40 mm (Máy in tem - Table)</option>
-                    <option value={LABEL_SIZE_60X40_2ROW}>Khổ tem: 60 x 40 mm dọc 2 hàng (trang 60 x 80 mm)</option>
+                    <option value={LABEL_SIZE_PORTRAIT_2COL}>Khổ tem: 60 x 40 mm dọc - 2 tem/hàng (cuộn 80 mm)</option>
                     <option value="50x30mm">Khổ tem: 50 x 30 mm (Chuẩn)</option>
                     <option value="60x40mm">Khổ tem: 60 x 40 mm (Lớn)</option>
                     <option value="40x25mm">Khổ tem: 40 x 25 mm (Nhỏ)</option>
@@ -795,6 +852,12 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
                              </select>
                            </div>
                         </div>
+                        {config.size === LABEL_SIZE_PORTRAIT_2COL && (
+                          <div className="space-y-1.5">
+                            <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest px-1">Khe giữa 2 tem (mm)</label>
+                            <input type="number" min={0} step={0.5} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-[10px] font-bold" value={config.advanced.spacingX} onChange={e => setConfig({...config, advanced: {...config.advanced, spacingX: Number(e.target.value)}})} />
+                          </div>
+                        )}
                         <div className="grid grid-cols-2 gap-4">
                            <div className="space-y-1.5">
                              <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest px-1">Lề trên (mm)</label>
@@ -859,7 +922,11 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
                         </button>
                         
                         <div className="animate-in fade-in zoom-in duration-300">
-                          {renderLabel(assets[previewIndex])}
+                          {config.size === LABEL_SIZE_PORTRAIT_2COL ? (
+                            <div data-testid="portrait-sheet-preview" className="shadow-lg rounded-md bg-white" style={{ zoom: 1.2 }}>
+                              {renderPortraitSheet(assets.slice(previewIndex - (previewIndex % 2), previewIndex - (previewIndex % 2) + 2))}
+                            </div>
+                          ) : renderLabel(assets[previewIndex])}
                         </div>
 
                         <button 
@@ -873,9 +940,9 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
                      <div className="px-6 py-2 bg-white border border-slate-100 rounded-full text-[10px] font-black text-slate-400 uppercase tracking-widest shadow-sm">
                        Tem {previewIndex + 1} / {assets.length}
                      </div>
-                     {config.size === LABEL_SIZE_60X40_2ROW && (
+                     {config.size === LABEL_SIZE_PORTRAIT_2COL && (
                        <div className="px-4 py-2 bg-primary-50 border border-primary-100 rounded-2xl text-[10px] font-bold text-primary-700 text-center">
-                         In dọc 2 hàng: mỗi trang 60 x 80 mm gồm 2 tem 60 x 40 mm xếp chồng — tem này nằm ở trang {Math.floor(previewIndex / 2) + 1}, hàng {previewIndex % 2 === 0 ? 'trên' : 'dưới'}
+                         Tem dọc 2 tem/hàng: mỗi hàng 80 x 60 mm gồm 2 tem 40 x 60 mm — tem này ở hàng {Math.floor(previewIndex / 2) + 1}, bên {previewIndex % 2 === 0 ? 'trái' : 'phải'}
                        </div>
                      )}
 
@@ -1010,19 +1077,10 @@ export const AssetLabelPrintModal: React.FC<AssetLabelPrintModalProps> = ({ isOp
                       })
                       .flatMap(a => Array.from({ length: config.copies }, (_, i) => ({ ...a, _copyIdx: i })));
 
-                    if (config.size === LABEL_SIZE_60X40_2ROW) {
+                    if (config.size === LABEL_SIZE_PORTRAIT_2COL) {
                       return chunkPairs(printList).map((pair, pageIdx) => (
-                        <div key={`sheet-${pageIdx}`} className="label-sheet-2row">
-                          <div
-                            className="label-sheet-inner"
-                            style={{ transform: `translate(${config.advanced.marginLeft || 0}mm, ${config.advanced.marginTop || 0}mm)` }}
-                          >
-                            {pair.map((asset: any, slotIdx: number) => (
-                              <div key={`slot-${pageIdx}-${slotIdx}`} className="label-slot">
-                                {renderTablePrintLabel(asset)}
-                              </div>
-                            ))}
-                          </div>
+                        <div key={`sheet-${pageIdx}`} className="label-sheet-portrait">
+                          {renderPortraitSheet(pair)}
                         </div>
                       ));
                     }
