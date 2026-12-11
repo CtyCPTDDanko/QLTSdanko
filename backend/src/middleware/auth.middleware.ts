@@ -90,6 +90,16 @@ export const loadPermissions = async (req: AuthRequest, res: Response, next: Nex
       }
     });
 
+    // Tài khoản đã bị xóa, vô hiệu hóa hoặc khóa vĩnh viễn: không cho dùng token cũ nữa
+    // (cùng điều kiện với bước kiểm tra khi đăng nhập).
+    if (
+      !userWithRoles ||
+      !userWithRoles.isActive ||
+      (userWithRoles.status === 'LOCKED' && !userWithRoles.lockedUntil)
+    ) {
+      return res.status(401).json({ message: 'Tài khoản đã bị khóa hoặc ngừng hoạt động. Vui lòng đăng nhập lại hoặc liên hệ Admin.' });
+    }
+
     if (userWithRoles) {
       // 2. Fetch active delegations where this user is the delegatee (toUserId)
       const activeDelegations = await prisma.roleDelegation.findMany({

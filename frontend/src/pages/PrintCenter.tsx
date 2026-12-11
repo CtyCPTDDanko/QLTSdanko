@@ -16,7 +16,7 @@ import {
   Activity,
   Loader2
 } from 'lucide-react';
-import api from '../lib/api';
+import api, { apiUrlWithToken } from '../lib/api';
 import { format } from 'date-fns';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { clsx, type ClassValue } from 'clsx';
@@ -276,14 +276,14 @@ export const PrintCenter: React.FC = () => {
                         </div>
                         <div className="flex space-x-2">
                            <button 
-                             onClick={() => window.open(`http://localhost:3001/api${doc.fileUrl}`, '_blank')}
+                             onClick={() => window.open(doc.fileUrl?.startsWith('http') ? doc.fileUrl : apiUrlWithToken(doc.fileUrl), '_blank')}
                              className="p-3 bg-white text-slate-400 rounded-xl hover:text-primary-600 shadow-sm"
                            >
                              <Download className="h-4 w-4" />
                            </button>
                            <button 
                              onClick={() => {
-                               const win = window.open(`http://localhost:3001/api${doc.fileUrl}`, '_blank');
+                               const win = window.open(doc.fileUrl?.startsWith('http') ? doc.fileUrl : apiUrlWithToken(doc.fileUrl), '_blank');
                                if (win) win.onload = () => win.print();
                              }}
                              className="p-3 bg-white text-slate-400 rounded-xl hover:text-emerald-600 shadow-sm"

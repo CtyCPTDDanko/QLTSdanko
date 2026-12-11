@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../lib/api';
+import api, { downloadFromApi } from '../lib/api';
 import { toast } from 'react-toastify';
 import { DateRangeModal } from '../components/DateRangeModal';
 import { 
@@ -443,9 +443,13 @@ export const CreateAsset: React.FC = () => {
   const { errors: validationErrors, warnings: validationWarnings } = getValidationIssues();
 
   // Excel template downloader
-  const handleDownloadTemplate = () => {
-    window.open(`${api.defaults.baseURL}/assets/import-invoice/template`, '_blank');
-    toast.success("Đã tải tệp CSV mẫu thành công!");
+  const handleDownloadTemplate = async () => {
+    try {
+      await downloadFromApi('/assets/import-invoice/template', 'mau-nhap-hoa-don.csv');
+      toast.success("Đã tải tệp CSV mẫu thành công!");
+    } catch {
+      toast.error("Tải tệp mẫu thất bại. Vui lòng thử lại.");
+    }
   };
 
   const buildInvoicePostPayload = (status: 'DRAFT' | 'POSTED') => ({

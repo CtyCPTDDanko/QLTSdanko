@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BaseFormModal, FormSection, FormField, FormInput, FormSelect, FormTextArea } from './BaseFormModal';
 import { AssetItemsTable, AttachmentUploader, SignatureBlock } from './FormComponents';
 import { User, MapPin, ClipboardList, ShieldCheck, Eye } from 'lucide-react';
-import api from '../../lib/api';
+import api, { apiUrlWithToken } from '../../lib/api';
 import { toast } from 'react-toastify';
 import { AutocompleteInput } from '../FilterComponents';
 import { PdfPreviewModal } from './PdfPreviewModal';
@@ -145,7 +145,7 @@ export const BM02HandoverModal: React.FC<BM02ModalProps> = ({ isOpen, onClose, o
           
           <div className="grid grid-cols-2 gap-4 max-w-md mx-auto pt-4">
              <button 
-               onClick={() => window.open(`http://localhost:3001/api/handover/${createdDoc.id}/pdf`, '_blank')}
+               onClick={() => window.open(apiUrlWithToken(`/handover/${createdDoc.id}/pdf`), '_blank')}
                className="flex items-center justify-center px-6 py-4 bg-white border-2 border-slate-100 rounded-2xl text-[11px] font-black uppercase tracking-widest text-slate-600 hover:border-primary-500 hover:text-primary-600 transition-all shadow-sm"
              >
                <Eye className="mr-3 h-4 w-4" /> Xem PDF
@@ -153,7 +153,7 @@ export const BM02HandoverModal: React.FC<BM02ModalProps> = ({ isOpen, onClose, o
              <button 
                onClick={() => {
                  const link = document.createElement('a');
-                 link.href = `http://localhost:3001/api/handover/${createdDoc.id}/pdf`;
+                 link.href = apiUrlWithToken(`/handover/${createdDoc.id}/pdf`);
                  link.download = `BM02_${createdDoc.documentNo.replace('/', '_')}.pdf`;
                  link.click();
                }}

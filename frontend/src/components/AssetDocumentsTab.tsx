@@ -20,7 +20,7 @@ import {
   ChevronDown,
   FileSearch
 } from 'lucide-react';
-import api from '../lib/api';
+import api, { apiUrlWithToken } from '../lib/api';
 import { format } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -179,7 +179,7 @@ export const AssetDocumentsTab: React.FC<AssetDocumentsTabProps> = ({ asset, onR
                   </button>
                   <button 
                     onClick={() => {
-                      const url = generated.fileUrl.startsWith('http') ? generated.fileUrl : `http://localhost:3001/api${generated.fileUrl}`;
+                      const url = generated.fileUrl.startsWith('http') ? generated.fileUrl : apiUrlWithToken(generated.fileUrl);
                       window.open(url, '_blank');
                     }}
                     className="p-2 hover:bg-slate-100 rounded-lg text-primary-600 transition-colors" 
@@ -189,7 +189,7 @@ export const AssetDocumentsTab: React.FC<AssetDocumentsTabProps> = ({ asset, onR
                   </button>
                   <button 
                     onClick={() => {
-                      const url = generated.fileUrl.startsWith('http') ? generated.fileUrl : `http://localhost:3001/api${generated.fileUrl}`;
+                      const url = generated.fileUrl.startsWith('http') ? generated.fileUrl : apiUrlWithToken(generated.fileUrl);
                       const iframe = document.createElement('iframe');
                       iframe.style.display = 'none';
                       iframe.src = url;

@@ -282,34 +282,6 @@ router.delete('/:id', authenticateToken, async (req: any, res) => {
   }
 });
 
-// --- UPDATE TOOL ---
-router.put('/:id', authenticateToken, async (req: any, res) => {
-  try {
-    const id = parseInt(req.params.id as string, 10);
-    if (isNaN(id)) return res.status(400).json({ message: 'ID không hợp lệ.' });
-
-    const performedBy = req.user?.fullName || req.user?.username || 'system';
-    const updated = await ToolService.updateTool(id, req.body, performedBy, req.body.reason, req.user);
-    res.json(updated);
-  } catch (err: any) {
-    res.status(500).json({ message: err.message });
-  }
-});
-
-// --- DELETE TOOL ---
-router.delete('/:id', authenticateToken, async (req: any, res) => {
-  try {
-    const id = parseInt(req.params.id as string, 10);
-    if (isNaN(id)) return res.status(400).json({ message: 'ID không hợp lệ.' });
-
-    const performedBy = req.user?.fullName || req.user?.username || 'system';
-    await ToolService.deleteTool(id, performedBy);
-    res.json({ success: true, message: 'Đã xóa CCDC thành công.' });
-  } catch (err: any) {
-    res.status(500).json({ message: err.message });
-  }
-});
-
 // --- HANDOVER ROUTING ---
 router.post('/handover', authenticateToken, async (req: any, res) => {
   try {

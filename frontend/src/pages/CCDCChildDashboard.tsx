@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, BarChart3, RefreshCw } from 'lucide-react';
-import api from '../lib/api';
+import api, { downloadFromApi } from '../lib/api';
 import { toast } from 'react-toastify';
 
 const cards = [
@@ -43,9 +43,12 @@ export const CCDCChildDashboard: React.FC = () => {
     load();
   }, []);
 
-  const exportReport = () => {
-    const params = new URLSearchParams(filters as any).toString();
-    window.open(`${api.defaults.baseURL}/ccdc-child/reports/export?${params}`, '_blank');
+  const exportReport = async () => {
+    try {
+      await downloadFromApi('/ccdc-child/reports/export', 'bao-cao-ccdc-con.xlsx', filters);
+    } catch (err: any) {
+      toast.error(err?.response?.status === 403 ? 'Bạn không có quyền xuất báo cáo này.' : 'Xuất báo cáo thất bại. Vui lòng thử lại.');
+    }
   };
 
   return (

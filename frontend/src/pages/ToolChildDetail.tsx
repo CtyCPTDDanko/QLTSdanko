@@ -4,7 +4,7 @@ import QRCodeComponent from 'react-qr-code';
 const QRCode = (QRCodeComponent as any).default || QRCodeComponent;
 import { ArrowLeft, ArrowRightLeft, CheckCircle2, FileText, Loader2, Package, Paperclip, ShieldAlert, UserCheck, Wrench } from 'lucide-react';
 import { toast } from 'react-toastify';
-import api from '../lib/api';
+import api, { resolveFileUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 
 const statusLabels: Record<string, string> = {
@@ -243,7 +243,7 @@ export const ToolChildDetail: React.FC = () => {
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {attachments.map(file => (
-              <a key={file.id} href={file.fileUrl} target="_blank" rel="noreferrer" className="flex items-center gap-3 border border-slate-200 rounded-xl p-3 hover:bg-slate-50">
+              <a key={file.id} href={resolveFileUrl(file.fileUrl)} target="_blank" rel="noreferrer" className="flex items-center gap-3 border border-slate-200 rounded-xl p-3 hover:bg-slate-50">
                 <Paperclip className="h-4 w-4 text-primary-600" />
                 <span className="text-sm font-bold text-slate-800">{file.fileName}</span>
                 <span className="ml-auto text-[10px] font-black text-slate-400">{file.category}</span>
